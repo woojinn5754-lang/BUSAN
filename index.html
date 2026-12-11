@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>깡통시장 스마트 가이드 | 부산 부평깡통시장 점포 탐색 웹앱</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Noto Sans KR & Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+            display: ['"Montserrat"', '"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            market: {
+              50: '#fff8f1',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+            },
+            busan: {
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #fffaf5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .store-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .store-card:active {
+      transform: scale(0.99);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 1. 상단 헤더 (활기찬 주황·노랑 그라데이션 & 찜한 점포 버튼) -->
+  <header class="bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center border border-white/30 text-xl shadow-xs">
+          🏮
+        </div>
+        <div>
+          <span class="text-[11px] font-extrabold tracking-wider uppercase text-yellow-100 block leading-none">
+            BUSAN BU-PYEONG MARKET
+          </span>
+          <h1 class="font-display text-lg sm:text-xl font-black tracking-tight leading-tight drop-shadow-xs">
+            깡통시장 스마트 가이드
+          </h1>
+        </div>
+      </div>
+
+      <!-- 방문하고 싶은 점포 찜 목록 버튼 -->
+      <button onclick="toggleBookmarkFilter()" id="bookmarkHeaderBtn"
+        class="bg-white text-orange-600 hover:bg-amber-50 active:bg-amber-100 border border-white text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs">
+        <i data-lucide="heart" class="w-4 h-4 fill-rose-500 text-rose-500"></i>
+        <span>찜한 점포</span>
+        <span id="bookmarkCountBadge" class="bg-orange-500 text-white text-xs font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-2xl w-full mx-auto px-4 py-4 space-y-4 flex-1">
+
+    <!-- 2. 깔끔한 화이트 카드형 한눈에 보는 구역 위치 지도 판 -->
+    <section class="bg-white text-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm border border-orange-100 relative overflow-hidden space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 bg-amber-100 border border-amber-300/60 px-2.5 py-0.5 rounded-full text-xs font-extrabold text-orange-700 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
+            <span id="marketStatusText">주민과 관광객을 위한 부평깡통시장 실시간 안내</span>
+          </div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+            한눈에 보는 <span class="text-orange-600 underline decoration-yellow-400 decoration-4 underline-offset-4">점포 위치지도 · 메뉴 · 가격판</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">
+            구역 버튼을 누르면 해당 구역의 대표메뉴·가격·영업시간을 한눈에 볼 수 있어요!
+          </p>
+        </div>
+
+        <button onclick="openMapModal()"
+          class="self-start sm:self-center shrink-0 bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-xs flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="map" class="w-4 h-4 text-orange-800"></i>
+          <span>전체 위치지도</span>
+        </button>
+      </div>
+
+      <!-- 따뜻한 주황·노랑 포인트 구역 미니 약도 (1공구 ~ 3공구 & 야시장) -->
+      <div class="bg-orange-50/70 border border-orange-200/70 rounded-2xl p-3">
+        <div class="flex items-center justify-between text-[11px] font-bold text-orange-800 mb-2 px-1">
+          <span>⬅️ 자갈치·국제시장 입구</span>
+          <span class="bg-yellow-200/80 text-orange-900 px-2 py-0.5 rounded-full">📍 구역 터치 필터</span>
+          <span>보수동 책방골목 ➡️</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button onclick="quickSelectZone('1공구')" id="map-btn-1공구"
+            class="map-zone-btn text-left p-2.5 rounded-xl bg-white hover:bg-amber-50 border border-orange-200/80 shadow-2xs transition cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold bg-orange-500 text-white px-1.5 py-0.5 rounded">1공구</span>
+              <span class="text-[11px] text-orange-600 font-bold">남측</span>
+            </div>
+            <p class="text-xs font-extrabold text-slate-800 truncate">비빔당면·유부전골</p>
+            <p class="text-[10px] text-slate-500 truncate">먹거리·분식 골목</p>
+          </button>
+
+          <button onclick="quickSelectZone('야시장메인')" id="map-btn-야시장메인"
+            class="map-zone-btn text-left p-2.5 rounded-xl bg-white hover:bg-amber-50 border border-orange-200/80 shadow-2xs transition cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold bg-amber-500 text-white px-1.5 py-0.5 rounded">야시장</span>
+              <span class="text-[11px] text-amber-600 font-bold">중앙통로</span>
+            </div>
+            <p class="text-xs font-extrabold text-slate-800 truncate">불초밥·우유튀김</p>
+            <p class="text-[10px] text-slate-500 truncate">19:30~23:30 개장</p>
+          </button>
+
+          <button onclick="quickSelectZone('2공구')" id="map-btn-2공구"
+            class="map-zone-btn text-left p-2.5 rounded-xl bg-white hover:bg-amber-50 border border-orange-200/80 shadow-2xs transition cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold bg-yellow-500 text-slate-900 px-1.5 py-0.5 rounded">2공구</span>
+              <span class="text-[11px] text-orange-600 font-bold">사거리</span>
+            </div>
+            <p class="text-xs font-extrabold text-slate-800 truncate">부산어묵·전통반찬</p>
+            <p class="text-[10px] text-slate-500 truncate">택배·진공포장 상가</p>
+          </button>
+
+          <button onclick="quickSelectZone('3공구')" id="map-btn-3공구"
+            class="map-zone-btn text-left p-2.5 rounded-xl bg-white hover:bg-amber-50 border border-orange-200/80 shadow-2xs transition cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold bg-orange-400 text-white px-1.5 py-0.5 rounded">3공구</span>
+              <span class="text-[11px] text-orange-600 font-bold">북측</span>
+            </div>
+            <p class="text-xs font-extrabold text-slate-800 truncate">수입과자·커피상회</p>
+            <p class="text-[10px] text-slate-500 truncate">해외간식·잡화 쇼핑</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 깔끔한 화이트 카드형 검색 & 카테고리 탭 -->
+    <section class="bg-white rounded-3xl p-4 shadow-sm border border-orange-100 space-y-3">
+      <!-- 검색창 -->
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-orange-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="searchInput" oninput="handleSearchInput()"
+          placeholder="가게 이름, 메뉴(예: 비빔당면, 어묵, 불초밥) 검색..."
+          class="w-full pl-10 pr-9 py-3 rounded-2xl bg-orange-50/50 border border-orange-200/80 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-orange-500 focus:bg-white transition" />
+        <button id="clearSearchBtn" onclick="clearSearch()"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-orange-600 p-1 cursor-pointer">
+          <i data-lucide="x-circle" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 인기 키워드 태그 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <span class="text-[11px] font-extrabold text-orange-600 shrink-0">🔥 인기검색:</span>
+        <button onclick="quickSearch('비빔당면')" class="shrink-0 text-xs font-bold bg-amber-100/80 hover:bg-amber-200 text-orange-800 px-2.5 py-1 rounded-full cursor-pointer transition">#비빔당면</button>
+        <button onclick="quickSearch('유부주머니')" class="shrink-0 text-xs font-bold bg-amber-100/80 hover:bg-amber-200 text-orange-800 px-2.5 py-1 rounded-full cursor-pointer transition">#유부주머니</button>
+        <button onclick="quickSearch('불초밥')" class="shrink-0 text-xs font-bold bg-amber-100/80 hover:bg-amber-200 text-orange-800 px-2.5 py-1 rounded-full cursor-pointer transition">#불초밥</button>
+        <button onclick="quickSearch('어묵')" class="shrink-0 text-xs font-bold bg-amber-100/80 hover:bg-amber-200 text-orange-800 px-2.5 py-1 rounded-full cursor-pointer transition">#부산어묵</button>
+        <button onclick="quickSearch('팥빙수')" class="shrink-0 text-xs font-bold bg-amber-100/80 hover:bg-amber-200 text-orange-800 px-2.5 py-1 rounded-full cursor-pointer transition">#옛날팥빙수</button>
+      </div>
+
+      <!-- 카테고리 탭 (모바일 큰 버튼) -->
+      <div class="grid grid-cols-5 gap-1.5 bg-orange-50/70 p-1.5 rounded-2xl border border-orange-100">
+        <button onclick="setCategory('all')" id="cat-all"
+          class="py-3 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-orange-500 text-white shadow-xs">
+          전체
+        </button>
+        <button onclick="setCategory('먹거리')" id="cat-먹거리"
+          class="py-3 px-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-white">
+          먹거리
+        </button>
+        <button onclick="setCategory('야시장')" id="cat-야시장"
+          class="py-3 px-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-white">
+          야시장
+        </button>
+        <button onclick="setCategory('어묵·반찬')" id="cat-어묵·반찬"
+          class="py-3 px-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-white">
+          어묵·반찬
+        </button>
+        <button onclick="setCategory('수입·잡화')" id="cat-수입·잡화"
+          class="py-3 px-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-white">
+          수입·잡화
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. 결과 요약, 지금 영업중 필터 & 구역 필터 (모바일 큰 버튼) -->
+    <section class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <p class="text-xs sm:text-sm font-bold text-slate-700">
+          검색된 점포 <span id="storeCountText" class="text-orange-600 font-extrabold">0</span>곳
+        </p>
+        <span id="currentTimeLabel" class="text-[11px] font-bold text-orange-700 bg-amber-100/80 px-2 py-0.5 rounded-md"></span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 지금 영업중 토글 버튼 -->
+        <button onclick="toggleOpenNowFilter()" id="openNowFilterBtn"
+          class="text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-2xl border transition flex items-center gap-1.5 cursor-pointer bg-white border-orange-200 text-slate-700 hover:border-orange-500">
+          <span id="openNowDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>지금 영업중</span>
+        </button>
+
+        <select id="zoneFilterSelect" onchange="syncMapHighlightAndRender()"
+          class="text-xs sm:text-sm font-bold text-slate-700 bg-white border border-orange-200 rounded-2xl px-3 py-2.5 focus:outline-none focus:border-orange-500 cursor-pointer">
+          <option value="all">📍 전체 구역</option>
+          <option value="1공구">1공구 (먹거리)</option>
+          <option value="2공구">2공구 (어묵·반찬)</option>
+          <option value="3공구">3공구 (수입상가)</option>
+          <option value="야시장메인">야시장 메인</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 찜한 점포 모드 안내 배너 (찜 목록 필터 활성화 시 표시) -->
+    <div id="bookmarkModeBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">❤️</span>
+        <div>
+          <p class="text-xs sm:text-sm font-extrabold text-rose-800">방문하고 싶은 찜한 점포 모아보기</p>
+          <p class="text-[11px] text-rose-600">카드의 하트를 다시 누르면 찜 목록에서 해제됩니다.</p>
+        </div>
+      </div>
+      <button onclick="toggleBookmarkFilter()" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-extrabold cursor-pointer shrink-0">
+        전체 보기
+      </button>
+    </div>
+
+    <!-- 6. 점포 카드 리스트 -->
+    <section id="storeListContainer" class="space-y-3 pb-4"></section>
+
+    <!-- 빈 검색 결과 안내 -->
+    <div id="emptyState" class="hidden bg-white rounded-2xl p-8 text-center border border-slate-200/80">
+      <div class="text-4xl mb-2" id="emptyStateIcon">🔍</div>
+      <h3 class="text-base font-extrabold text-slate-800 mb-1" id="emptyStateTitle">조건에 맞는 점포가 없습니다</h3>
+      <p class="text-xs text-slate-500 mb-4" id="emptyStateDesc">다른 메뉴 이름으로 검색하거나 필터를 초기화해 보세요.</p>
+      <button onclick="resetAllFilters()" class="px-4 py-2.5 rounded-xl bg-market-600 text-white text-xs font-bold cursor-pointer">
+        전체 점포 다시 보기
+      </button>
+    </div>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="max-w-2xl w-full mx-auto px-4 py-5 text-center text-xs text-slate-400 border-t border-slate-200/80 mt-auto">
+    <p class="font-semibold text-slate-500">2026 디지털새싹 AI 소셜벤처 스튜디오 · 부산 부평깡통시장 안내 프로젝트</p>
+    <p class="mt-1">Made with Gemini AI · 점포 운영시간은 현장 상황에 따라 변동될 수 있습니다.</p>
+  </footer>
+
+  <!-- [모달 1] 점포 상세 정보 & 길찾기 안내 모달 -->
+  <div id="storeDetailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 modal-animate max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <div class="flex items-center gap-1.5 mb-1">
+            <span id="modalCategoryBadge" class="text-xs font-extrabold bg-market-100 text-market-700 px-2.5 py-0.5 rounded-md">먹거리</span>
+            <span id="modalZoneBadge" class="text-xs font-extrabold bg-sky-100 text-busan-800 px-2.5 py-0.5 rounded-md">1공구</span>
+          </div>
+          <h3 id="modalStoreName" class="text-xl font-extrabold text-slate-900">점포명</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="modalStoreDesc" class="text-sm text-slate-600 leading-relaxed mb-4">
+        점포 상세 설명
+      </p>
+
+      <!-- 대표 메뉴 & 가격표 -->
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 mb-4 space-y-2.5">
+        <h4 class="text-xs font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+          <i data-lucide="utensils" class="w-3.5 h-3.5 text-market-600"></i>
+          대표 메뉴 및 가격 정보
+        </h4>
+        <div id="modalMenuList" class="space-y-1.5 text-sm"></div>
+      </div>
+
+      <!-- 위치 및 영업시간 정보 -->
+      <div class="space-y-2 text-xs sm:text-sm text-slate-700 mb-5">
+        <div class="flex items-start gap-2">
+          <i data-lucide="map-pin" class="w-4 h-4 text-market-600 shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-bold text-slate-900">찾아가는 길: </span>
+            <span id="modalLocationGuide">위치 안내</span>
+          </div>
+        </div>
+        <div class="flex items-start gap-2">
+          <i data-lucide="clock" class="w-4 h-4 text-busan-700 shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-bold text-slate-900">영업 시간: </span>
+            <span id="modalHours">영업시간</span>
+          </div>
+        </div>
+        <div class="flex items-start gap-2">
+          <i data-lucide="credit-card" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-bold text-slate-900">결제 수단: </span>
+            <span id="modalPayment">카드 · 온누리상품권 · 동백전 가능</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="modalBookmarkBtn" onclick="toggleModalBookmark()"
+          class="py-3.5 px-4 rounded-xl border-2 border-market-600 text-market-700 font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="heart" class="w-4 h-4"></i>
+          <span>방문 찜하기</span>
+        </button>
+        <button onclick="closeDetailModal()"
+          class="py-3.5 px-4 rounded-xl bg-market-600 hover:bg-market-700 text-white font-extrabold text-sm cursor-pointer">
+          확인 완료
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- [모달 2] 부평깡통시장 구역 안내도 모달 -->
+  <div id="mapModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 modal-animate">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="compass" class="w-5 h-5 text-market-600"></i>
+          부평깡통시장 한눈에 보기
+        </h3>
+        <button onclick="closeMapModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">
+        부평깡통시장은 아케이드 천장 표지판의 <strong>‘공구 번호’</strong>만 확인하면 처음 온 관광객도 쉽게 길을 찾을 수 있습니다.
+      </p>
+
+      <!-- 시각적 구역 블록 다이어그램 (외부 이미지 없이 HTML/CSS로 구현) -->
+      <div class="space-y-2.5 mb-5">
+        <div onclick="selectZoneFromMap('1공구')" class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 hover:border-market-600 cursor-pointer transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold bg-market-600 text-white px-2 py-0.5 rounded">1공구 (남측 입구 방면)</span>
+            <span class="text-xs font-bold text-market-700">점포 보기 →</span>
+          </div>
+          <p class="text-sm font-bold text-slate-800">원조 비빔당면 · 유부주머니 · 분식 골목</p>
+          <p class="text-xs text-slate-500 mt-0.5">자갈치역·국제시장 방면에서 진입 시 가장 먼저 만나는 먹거리 중심 구역</p>
+        </div>
+
+        <div onclick="selectZoneFromMap('야시장메인')" class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 hover:border-indigo-600 cursor-pointer transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold bg-indigo-600 text-white px-2 py-0.5 rounded">야시장 메인 아케이드 (중앙 통로)</span>
+            <span class="text-xs font-bold text-indigo-700">점포 보기 →</span>
+          </div>
+          <p class="text-sm font-bold text-slate-800">불초밥 · 철판아이스크림 · 길거리 퓨전 음식</p>
+          <p class="text-xs text-slate-500 mt-0.5">매일 저녁 19:30~23:30 이동식 매대가 줄지어 열리는 핫플레이스</p>
+        </div>
+
+        <div onclick="selectZoneFromMap('2공구')" class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 hover:border-busan-700 cursor-pointer transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold bg-busan-700 text-white px-2 py-0.5 rounded">2공구 (중앙 사거리)</span>
+            <span class="text-xs font-bold text-busan-700">점포 보기 →</span>
+          </div>
+          <p class="text-sm font-bold text-slate-800">수제 부산어묵 · 족발 · 전통 반찬 상가</p>
+          <p class="text-xs text-slate-500 mt-0.5">택배 포장 가능한 부산 대표 어묵집과 반찬 가게 밀집 구역</p>
+        </div>
+
+        <div onclick="selectZoneFromMap('3공구')" class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 hover:border-emerald-600 cursor-pointer transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold bg-emerald-600 text-white px-2 py-0.5 rounded">3공구 (북측 보수동 방면)</span>
+            <span class="text-xs font-bold text-emerald-700">점포 보기 →</span>
+          </div>
+          <p class="text-sm font-bold text-slate-800">세계 수입과자 · 깡통 식자재 · 주방잡화</p>
+          <p class="text-xs text-slate-500 mt-0.5">'깡통시장' 이름의 유래가 된 해외 수입 식품 및 기념품 쇼핑 구역</p>
+        </div>
+      </div>
+
+      <button onclick="closeMapModal()" class="w-full py-3.5 rounded-xl bg-slate-900 text-white font-bold text-sm cursor-pointer">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toastBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-semibold px-5 py-3 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
+    <span id="toastMessage">내 투어 코스에 저장되었습니다!</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 부산 부평깡통시장 실제 특색 기반 점포 데이터 (영업시간 숫자 포함)
+    // ==========================================
+    const STORES_DATA = [
+      {
+        id: 's1',
+        name: '할매 유부전골 원조집',
+        category: '먹거리',
+        zone: '1공구',
+        emoji: '🍲',
+        mainMenu: '유부주머니 전골 · 비빔당면',
+        priceRange: '5,000원 ~ 7,000원',
+        openHour: 9.5,
+        closeHour: 21.0,
+        hours: '09:30 ~ 21:00 (연중무휴)',
+        locationGuide: '1공구 남측 입구에서 직진 30m 우측 코너 (빨간 간판)',
+        payment: '카드 · 현금 · 동백전 · 온누리상품권',
+        tags: ['유부주머니', '비빔당면', '국물요리', '방송출연'],
+        desc: '당면과 채소를 가득 채운 유부주머니와 진한 어묵 국물로 유명한 부평깡통시장 대표 노포입니다.',
+        menus: [
+          { name: '원조 유부전골 (1인분)', price: '6,000원' },
+          { name: '부산 비빔당면', price: '5,000원' },
+          { name: '유부주머니 포장 세트 (2인분)', price: '11,000원' }
+        ]
+      },
+      {
+        id: 's2',
+        name: '부평 원조 비빔당면 골목집',
+        category: '먹거리',
+        zone: '1공구',
+        emoji: '🍜',
+        mainMenu: '부산 비빔당면 · 충무김밥',
+        priceRange: '4,500원 ~ 6,000원',
+        openHour: 10.0,
+        closeHour: 20.5,
+        hours: '10:00 ~ 20:30',
+        locationGuide: '1공구 중앙 사거리 먹자골목 초입 왼쪽 두 번째 점포',
+        payment: '카드 · 현금 · 동백전',
+        tags: ['비빔당면', '충무김밥', '가성비', '혼밥추천'],
+        desc: '삶은 당면에 시금치, 어묵채, 단무지를 올리고 특제 간장 양념으로 비벼 먹는 부산 향토 분식 전문점입니다.',
+        menus: [
+          { name: '원조 비빔당면', price: '4,500원' },
+          { name: '비빔당면 + 떡볶이 세트', price: '7,500원' },
+          { name: '오징어무침 충무김밥', price: '5,500원' }
+        ]
+      },
+      {
+        id: 's3',
+        name: '야시장 직화 한우 불초밥',
+        category: '야시장',
+        zone: '야시장메인',
+        emoji: '🔥',
+        mainMenu: '토치 직화 한우 불초밥',
+        priceRange: '6,000원 ~ 9,000원',
+        openHour: 19.5,
+        closeHour: 23.5,
+        hours: '19:30 ~ 23:30 (야시장 운영시간)',
+        locationGuide: '야시장 메인 아케이드 중앙 12번 매대 (천장 2공구 표지판 아래)',
+        payment: '카드 · 계좌이체 · 동백전',
+        tags: ['야시장', '불초밥', '줄서는집', '길거리음식'],
+        desc: '주문 즉시 강한 불꽃 토치로 구워내 불향과 육즙이 살아있는 부평깡통야시장 인기 1위 길거리 메뉴입니다.',
+        menus: [
+          { name: '한우 직화 불초밥 (6pcs)', price: '7,000원' },
+          { name: '치즈 갈릭 불초밥 (6pcs)', price: '8,000원' },
+          { name: '대왕 점보 세트 (10pcs)', price: '11,000원' }
+        ]
+      },
+      {
+        id: 's4',
+        name: '깡통야시장 바삭 우유튀김 & 젤라또',
+        category: '야시장',
+        zone: '야시장메인',
+        emoji: '🍨',
+        mainMenu: '수제 우유튀김 · 철판 아이스크림',
+        priceRange: '4,000원 ~ 5,500원',
+        openHour: 19.5,
+        closeHour: 23.5,
+        hours: '19:30 ~ 23:30',
+        locationGuide: '야시장 메인 통로 북측 끝자락 24번 매대',
+        payment: '카드 · 현금 · 동백전',
+        tags: ['야시장', '디저트', '우유튀김', '달콤한간식'],
+        desc: '겉은 바삭하고 속은 푸딩처럼 부드러운 우유튀김에 연유와 시나몬을 뿌려주는 야시장 인기 디저트 매대입니다.',
+        menus: [
+          { name: '오리지널 수제 우유튀김 (4조각)', price: '4,000원' },
+          { name: '오레오 철판 아이스크림', price: '5,000원' },
+          { name: '우유튀김 + 아메리카노 콤보', price: '6,500원' }
+        ]
+      },
+      {
+        id: 's5',
+        name: '부평 수제 부산어묵 본가',
+        category: '어묵·반찬',
+        zone: '2공구',
+        emoji: '🍢',
+        mainMenu: '수제 핫바 · 모듬 어묵 택배',
+        priceRange: '2,500원 ~ 15,000원',
+        openHour: 8.5,
+        closeHour: 21.0,
+        hours: '08:30 ~ 21:00',
+        locationGuide: '2공구 중앙 사거리 우측 (어묵 튀기는 오픈 주방)',
+        payment: '카드 · 온누리상품권 · 전국택배',
+        tags: ['어묵', '부산어묵', '선물포장', '택배가능'],
+        desc: '밀가루 함량을 줄이고 생선살을 듬뿍 넣어 갓 튀겨낸 수제 어묵을 즉석에서 맛보고 전국 택배로 보낼 수 있습니다.',
+        menus: [
+          { name: '즉석 치즈·땡초 수제 핫바', price: '2,500원' },
+          { name: '관광객 인기 모듬어묵 1kg (아이스박스 포장)', price: '15,000원' },
+          { name: '물떡 & 꼬치어묵 컵', price: '3,000원' }
+        ]
+      },
+      {
+        id: 's6',
+        name: '엄마손 부평 전라도·경상도 반찬상회',
+        category: '어묵·반찬',
+        zone: '2공구',
+        emoji: '🥬',
+        mainMenu: '양념게장 · 낙지젓갈 · 명란젓',
+        priceRange: '5,000원 ~ 20,000원',
+        openHour: 8.0,
+        closeHour: 20.0,
+        hours: '08:00 ~ 20:00',
+        locationGuide: '2공구에서 3공구 넘어가는 통로 좌측 코너',
+        payment: '카드 · 온누리상품권 · 진공포장',
+        tags: ['반찬', '젓갈', '진공포장', '집밥'],
+        desc: '기차나 비행기를 타고 돌아가는 관광객을 위해 냄새 새지 않는 이중 진공 포장을 무료로 해주는 반찬 전문점입니다.',
+        menus: [
+          { name: '국내산 양념게장 (500g 진공포장)', price: '15,000원' },
+          { name: '저염 백명란젓 (300g)', price: '12,000원' },
+          { name: '오징어채·멸치볶음 3팩 세트', price: '10,000원' }
+        ]
+      },
+      {
+        id: 's7',
+        name: '월드 깡통 수입과자 & 커피상회',
+        category: '수입·잡화',
+        zone: '3공구',
+        emoji: '🍫',
+        mainMenu: '일본·유럽 수입간식 · 드립커피',
+        priceRange: '1,000원 ~ 12,000원',
+        openHour: 9.5,
+        closeHour: 21.5,
+        hours: '09:30 ~ 21:30',
+        locationGuide: '3공구 보수동 책방골목 방면 출구 20m 앞',
+        payment: '카드 · 현금 · 동백전',
+        tags: ['수입간식', '수입과자', '기념품', '보물찾기'],
+        desc: '해외 직수입 초콜릿, 젤리, 드립백 커피, 조미료를 시중보다 저렴하게 만날 수 있는 깡통시장 터줏대감 상회입니다.',
+        menus: [
+          { name: '일본 인기 곤약젤리 · 초콜릿 묶음', price: '3,500원' },
+          { name: '유럽 원두 드립백 커피 (10개입)', price: '6,900원' },
+          { name: '세계 라면·소스 5종 골라담기', price: '9,900원' }
+        ]
+      },
+      {
+        id: 's8',
+        name: '부평 60년 전통 팥빙수 & 단팥죽',
+        category: '먹거리',
+        zone: '1공구',
+        emoji: '🍧',
+        mainMenu: '옛날 팥빙수 · 수제 단팥죽',
+        priceRange: '4,500원 ~ 5,500원',
+        openHour: 10.0,
+        closeHour: 21.0,
+        hours: '10:00 ~ 21:00',
+        locationGuide: '1공구 먹자골목 안쪽 팥빙수 골목 중간 지점',
+        payment: '카드 · 현금 · 동백전',
+        tags: ['팥빙수', '단팥죽', '디저트', '노포맛집'],
+        desc: '가마솥에서 직접 끓인 국내산 팥과 쫄깃한 찹쌀떡이 올라간 사계절 내내 사랑받는 부평깡통시장 명물 디저트 가게입니다.',
+        menus: [
+          { name: '원조 옛날 우유 팥빙수', price: '4,500원' },
+          { name: '새알심 듬뿍 수제 단팥죽', price: '5,000원' },
+          { name: '인절미 팥빙수', price: '5,500원' }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 2. 상태 관리, 실시간 영업 여부 판별 & LocalStorage (방문 찜하기)
+    // ==========================================
+    const STORAGE_KEY_BOOKMARKS = 'kkangtong_market_bookmarks_v1';
+    let bookmarkedIds = [];
+    let selectedCategory = 'all';
+    let showBookmarksOnly = false;
+    let onlyOpenNow = false;
+    let activeModalStoreId = null;
+
+    function getCurrentDecimalHour() {
+      const now = new Date();
+      return now.getHours() + now.getMinutes() / 60;
+    }
+
+    function isStoreOpenNow(store) {
+      const current = getCurrentDecimalHour();
+      return current >= store.openHour && current < store.closeHour;
+    }
+
+    function updateCurrentTimeDisplay() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const label = document.getElementById('currentTimeLabel');
+      if (label) {
+        label.textContent = `현재 ${hh}:${mm} 기준`;
+      }
+    }
+
+    function loadBookmarks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_BOOKMARKS);
+        if (saved) {
+          bookmarkedIds = JSON.parse(saved);
+        }
+      } catch (e) {
+        console.error('북마크 로드 실패:', e);
+      }
+      updateBookmarkBadge();
+    }
+
+    function saveBookmarks() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(bookmarkedIds));
+      } catch (e) {
+        console.error('북마크 저장 실패:', e);
+      }
+      updateBookmarkBadge();
+    }
+
+    function updateBookmarkBadge() {
+      const badge = document.getElementById('bookmarkCountBadge');
+      if (badge) badge.textContent = bookmarkedIds.length;
+    }
+
+    function isBookmarked(id) {
+      return bookmarkedIds.includes(id);
+    }
+
+    function toggleBookmark(id, event) {
+      if (event) event.stopPropagation();
+      if (isBookmarked(id)) {
+        bookmarkedIds = bookmarkedIds.filter(item => item !== id);
+        showToast('방문 찜 목록에서 해제되었습니다.');
+      } else {
+        bookmarkedIds.push(id);
+        showToast('방문하고 싶은 점포로 찜했습니다! ❤️');
+      }
+      saveBookmarks();
+      renderStores();
+      if (activeModalStoreId === id) {
+        updateModalBookmarkButton(id);
+      }
+    }
+
+    // ==========================================
+    // 3. 필터링 & 검색 로직 (지금 영업중 필터 포함)
+    // ==========================================
+    function toggleOpenNowFilter() {
+      onlyOpenNow = !onlyOpenNow;
+      updateOpenNowButtonStyle();
+      renderStores();
+      if (onlyOpenNow) {
+        showToast('🟢 현재 시간 기준 영업 중인 점포만 표시합니다.');
+      }
+    }
+
+    function updateOpenNowButtonStyle() {
+      const btn = document.getElementById('openNowFilterBtn');
+      const dot = document.getElementById('openNowDot');
+      if (!btn || !dot) return;
+
+      if (onlyOpenNow) {
+        btn.className = 'text-xs font-extrabold px-3 py-2 rounded-xl border transition flex items-center gap-1.5 cursor-pointer bg-orange-500 border-orange-500 text-white shadow-xs';
+        dot.className = 'w-2 h-2 rounded-full bg-yellow-200 animate-ping';
+      } else {
+        btn.className = 'text-xs font-extrabold px-3 py-2 rounded-xl border transition flex items-center gap-1.5 cursor-pointer bg-white border-orange-200 text-slate-700 hover:border-orange-500';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      }
+    }
+
+    function setCategory(cat) {
+      selectedCategory = cat;
+      showBookmarksOnly = false;
+      updateBookmarkHeaderStyle();
+
+      const categories = ['all', '먹거리', '야시장', '어묵·반찬', '수입·잡화'];
+      categories.forEach(c => {
+        const btn = document.getElementById(`cat-${c}`);
+        if (!btn) return;
+        if (c === selectedCategory) {
+          btn.className = 'py-3 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-orange-500 text-white shadow-xs';
+        } else {
+          btn.className = 'py-3 px-1 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-white';
+        }
+      });
+
+      renderStores();
+    }
+
+    function toggleBookmarkFilter() {
+      showBookmarksOnly = !showBookmarksOnly;
+      updateBookmarkHeaderStyle();
+      renderStores();
+    }
+
+    function updateBookmarkHeaderStyle() {
+      const btn = document.getElementById('bookmarkHeaderBtn');
+      const banner = document.getElementById('bookmarkModeBanner');
+      if (!btn) return;
+      if (showBookmarksOnly) {
+        btn.className = 'bg-rose-500 text-white border border-rose-400 text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer shadow-sm shrink-0';
+        if (banner) banner.classList.remove('hidden');
+      } else {
+        btn.className = 'bg-white text-orange-600 hover:bg-amber-50 active:bg-amber-100 border border-white text-xs sm:text-sm font-extrabold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer shrink-0 shadow-xs';
+        if (banner) banner.classList.add('hidden');
+      }
+    }
+
+    function handleSearchInput() {
+      const val = document.getElementById('searchInput').value;
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (val.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderStores();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderStores();
+    }
+
+    function quickSearch(keyword) {
+      const input = document.getElementById('searchInput');
+      input.value = keyword;
+      document.getElementById('clearSearchBtn').classList.remove('hidden');
+      showBookmarksOnly = false;
+      updateBookmarkHeaderStyle();
+      renderStores();
+    }
+
+    function resetAllFilters() {
+      clearSearch();
+      onlyOpenNow = false;
+      updateOpenNowButtonStyle();
+      document.getElementById('zoneFilterSelect').value = 'all';
+      updateMapZoneHighlight('all');
+      setCategory('all');
+    }
+
+    function quickSelectZone(zoneName) {
+      const select = document.getElementById('zoneFilterSelect');
+      if (select.value === zoneName) {
+        select.value = 'all';
+        updateMapZoneHighlight('all');
+        showToast('전체 구역 점포를 표시합니다.');
+      } else {
+        select.value = zoneName;
+        updateMapZoneHighlight(zoneName);
+        showToast(`📍 ${zoneName} 점포 목록을 필터링했습니다.`);
+      }
+      showBookmarksOnly = false;
+      updateBookmarkHeaderStyle();
+      renderStores();
+    }
+
+    function syncMapHighlightAndRender() {
+      const selectedZone = document.getElementById('zoneFilterSelect').value;
+      updateMapZoneHighlight(selectedZone);
+      renderStores();
+    }
+
+    function updateMapZoneHighlight(activeZone) {
+      const zones = ['1공구', '야시장메인', '2공구', '3공구'];
+      zones.forEach(z => {
+        const btn = document.getElementById(`map-btn-${z}`);
+        if (!btn) return;
+        if (z === activeZone) {
+          btn.className = 'map-zone-btn text-left p-2.5 rounded-xl bg-amber-100 border-2 border-orange-500 shadow-xs transition cursor-pointer';
+        } else {
+          btn.className = 'map-zone-btn text-left p-2.5 rounded-xl bg-white hover:bg-amber-50 border border-orange-200/80 shadow-2xs transition cursor-pointer';
+        }
+      });
+    }
+
+    // ==========================================
+    // 4. 점포 카드 렌더링 (영업상태 배지 · 위치 · 대표메뉴 · 가격 · 찜하기)
+    // ==========================================
+    function renderStores() {
+      updateCurrentTimeDisplay();
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const selectedZone = document.getElementById('zoneFilterSelect').value;
+
+      const filtered = STORES_DATA.filter(store => {
+        if (showBookmarksOnly && !isBookmarked(store.id)) return false;
+        if (onlyOpenNow && !isStoreOpenNow(store)) return false;
+        if (!showBookmarksOnly && selectedCategory !== 'all' && store.category !== selectedCategory) return false;
+        if (selectedZone !== 'all' && store.zone !== selectedZone) return false;
+
+        if (query) {
+          const searchableText = [
+            store.name,
+            store.category,
+            store.zone,
+            store.mainMenu,
+            store.desc,
+            ...(store.tags || [])
+          ].join(' ').toLowerCase();
+          return searchableText.includes(query);
+        }
+        return true;
+      });
+
+      document.getElementById('storeCountText').textContent = filtered.length;
+
+      const container = document.getElementById('storeListContainer');
+      const emptyState = document.getElementById('emptyState');
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        if (showBookmarksOnly) {
+          document.getElementById('emptyStateIcon').textContent = '🤍';
+          document.getElementById('emptyStateTitle').textContent = '아직 찜한 점포가 없습니다';
+          document.getElementById('emptyStateDesc').textContent = '방문하고 싶은 점포 카드의 하트(찜하기) 버튼을 눌러 나만의 코스를 만들어 보세요!';
+        } else if (onlyOpenNow) {
+          document.getElementById('emptyStateIcon').textContent = '⏰';
+          document.getElementById('emptyStateTitle').textContent = '현재 시간대에 영업 중인 해당 점포가 없습니다';
+          document.getElementById('emptyStateDesc').textContent = '야시장 매대는 19:30에 개장합니다. 전체 점포 보기로 운영시간을 확인해 보세요.';
+        } else {
+          document.getElementById('emptyStateIcon').textContent = '🔍';
+          document.getElementById('emptyStateTitle').textContent = '조건에 맞는 점포가 없습니다';
+          document.getElementById('emptyStateDesc').textContent = '다른 메뉴 이름으로 검색하거나 필터를 초기화해 보세요.';
+        }
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      filtered.forEach(store => {
+        const saved = isBookmarked(store.id);
+        const openNow = isStoreOpenNow(store);
+        const card = document.createElement('article');
+        card.onclick = () => openDetailModal(store.id);
+        card.className = 'store-card bg-white rounded-3xl p-4 border border-orange-100 hover:border-orange-400 shadow-xs cursor-pointer space-y-3';
+
+        const menuPreviewHtml = store.menus.slice(0, 2).map(m => `
+          <div class="flex items-center justify-between text-xs py-1 border-b border-orange-100/80 last:border-none">
+            <span class="font-semibold text-slate-700 truncate pr-2">• ${m.name}</span>
+            <span class="font-extrabold text-orange-600 shrink-0">${m.price}</span>
+          </div>
+        `).join('');
+
+        const statusBadgeHtml = openNow
+          ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>영업중</span>`
+          : `<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">영업준비중</span>`;
+
+        card.innerHTML = `
+          <!-- 상단: 영업상태 · 카테고리 · 구역 위치 · 점포명 · 찜 버튼 -->
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 border border-orange-200/80 flex items-center justify-center text-2xl shrink-0">
+              ${store.emoji}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                ${statusBadgeHtml}
+                <span class="text-[11px] font-extrabold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">
+                  ${store.category}
+                </span>
+                <span class="text-[11px] font-extrabold bg-yellow-100 text-amber-800 px-2 py-0.5 rounded-full">
+                  📍 ${store.zone}
+                </span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 truncate">
+                ${store.name}
+              </h3>
+            </div>
+
+            <button onclick="toggleBookmark('${store.id}', event)" aria-label="방문하고 싶은 점포 찜하기"
+              class="px-2.5 py-2 rounded-xl border transition shrink-0 cursor-pointer flex items-center gap-1 text-xs font-extrabold ${
+                saved
+                  ? 'bg-rose-50 border-rose-300 text-rose-600'
+                  : 'bg-orange-50/60 border-orange-200/80 text-orange-700 hover:bg-amber-100'
+              }">
+              <i data-lucide="heart" class="w-4 h-4 ${saved ? 'fill-rose-500 text-rose-500' : 'text-orange-500'}"></i>
+              <span>${saved ? '찜완료' : '찜'}</span>
+            </button>
+          </div>
+
+          <!-- 중단: 대표 메뉴 & 가격 한눈에 보기 박스 -->
+          <div class="bg-orange-50/50 rounded-2xl px-3.5 py-2.5 border border-orange-100">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold text-orange-800">🍽️ 대표 메뉴 &amp; 가격</span>
+              <span class="text-[11px] font-bold text-orange-600">전체 메뉴 보기 &gt;</span>
+            </div>
+            ${menuPreviewHtml}
+          </div>
+
+          <!-- 하단: 영업시간 & 상세 위치 길안내 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] pt-0.5">
+            <div class="flex items-center gap-1.5 ${openNow ? 'text-emerald-800 bg-emerald-50/80 border-emerald-200/70' : 'text-slate-600 bg-slate-100/80 border-slate-200/70'} border px-2.5 py-1.5 rounded-xl">
+              <i data-lucide="clock" class="w-3.5 h-3.5 ${openNow ? 'text-emerald-600' : 'text-slate-400'} shrink-0"></i>
+              <span class="font-bold truncate">${store.hours}</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-amber-900 bg-amber-50/90 border border-amber-200/80 px-2.5 py-1.5 rounded-xl">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-orange-500 shrink-0"></i>
+              <span class="font-bold truncate">${store.locationGuide}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // ==========================================
+    // 5. 모달 제어 (점포 상세 & 구역 안내도)
+    // ==========================================
+    function openDetailModal(storeId) {
+      const store = STORES_DATA.find(s => s.id === storeId);
+      if (!store) return;
+
+      activeModalStoreId = storeId;
+      document.getElementById('modalCategoryBadge').textContent = store.category;
+      document.getElementById('modalZoneBadge').textContent = `📍 ${store.zone}`;
+      document.getElementById('modalStoreName').textContent = `${store.emoji} ${store.name}`;
+      document.getElementById('modalStoreDesc').textContent = store.desc;
+      document.getElementById('modalLocationGuide').textContent = store.locationGuide;
+      document.getElementById('modalHours').textContent = store.hours;
+      document.getElementById('modalPayment').textContent = store.payment;
+
+      const menuListEl = document.getElementById('modalMenuList');
+      menuListEl.innerHTML = store.menus.map(m => `
+        <div class="flex items-center justify-between py-1 border-b border-slate-200/60 last:border-none">
+          <span class="font-semibold text-slate-800">${m.name}</span>
+          <span class="font-extrabold text-market-700">${m.price}</span>
+        </div>
+      `).join('');
+
+      updateModalBookmarkButton(storeId);
+
+      const modal = document.getElementById('storeDetailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateModalBookmarkButton(storeId) {
+      const btn = document.getElementById('modalBookmarkBtn');
+      const saved = isBookmarked(storeId);
+      if (saved) {
+        btn.className = 'py-3.5 px-4 rounded-xl bg-rose-500 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer';
+        btn.innerHTML = '<i data-lucide="heart" class="w-4 h-4 fill-white"></i><span>방문 찜 완료</span>';
+      } else {
+        btn.className = 'py-3.5 px-4 rounded-xl border-2 border-market-600 text-market-700 font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer';
+        btn.innerHTML = '<i data-lucide="heart" class="w-4 h-4"></i><span>방문 찜하기</span>';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleModalBookmark() {
+      if (activeModalStoreId) {
+        toggleBookmark(activeModalStoreId);
+      }
+    }
+
+    function closeDetailModal() {
+      activeModalStoreId = null;
+      const modal = document.getElementById('storeDetailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openMapModal() {
+      const modal = document.getElementById('mapModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeMapModal() {
+      const modal = document.getElementById('mapModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectZoneFromMap(zoneName) {
+      document.getElementById('zoneFilterSelect').value = zoneName;
+      updateMapZoneHighlight(zoneName);
+      showBookmarksOnly = false;
+      updateBookmarkHeaderStyle();
+      closeMapModal();
+      renderStores();
+      showToast(`${zoneName} 점포 목록을 표시합니다.`);
+    }
+
+    // ==========================================
+    // 6. 토스트 알림 & 초기화
+    // ==========================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadBookmarks();
+      updateOpenNowButtonStyle();
+      renderStores();
+    });
+  </script>
+</body>
+</html>
